@@ -1,0 +1,46 @@
+'use strict';
+
+const home = new URL('./', self.registration.scope);
+const cachePrefix = 'julinho-guia-docente:' + home.pathname + ':';
+const cacheName = cachePrefix + 'v1';
+const shell = new URL('index.html', home).href;
+const manifest = new URL('manifest.webmanifest', home).href;
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll([shell, manifest])));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name.startsWith(cachePrefix) && name !== cacheName).map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+
+async function loadGuide(request) {
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      try {
+        const cache = await caches.open(cacheName);
+        await cache.put(shell, response.clone());
+      } catch {
+        // An online response is still usable if storage is full or disabled.
+      }
+    }
+    return response;
+  } catch {
+    const cache = await caches.open(cacheName);
+    const available = await cache.match(shell);
+    return available || Response.error();
+  }
+}
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET' || event.request.mode !== 'navigate') return;
+  const requested = new URL(event.request.url);
+  if (requested.origin === home.origin && (requested.pathname === home.pathname || requested.href.split(/[?#]/, 1)[0] === shell)) {
+    event.respondWith(loadGuide(event.request));
+  }
+});
