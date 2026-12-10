@@ -2,14 +2,15 @@
 
 const home = new URL('./', self.registration.scope);
 const cachePrefix = 'julinho-guia-docente:' + home.pathname + ':';
-const cacheName = cachePrefix + 'v2';
+const cacheName = cachePrefix + 'v3';
 const shell = new URL('index.html', home).href;
 const manifest = new URL('manifest.webmanifest', home).href;
+const guideAssets = new Set(['julinho-avatar.js', 'julinho-voice.js'].map(name => new URL(name, home).href));
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    await cache.addAll([shell, manifest].map(url => new Request(url, { cache: 'reload' })));
+    await cache.addAll([shell, manifest, ...guideAssets].map(url => new Request(url, { cache: 'reload' })));
     await self.skipWaiting();
   })());
 });
@@ -43,7 +44,12 @@ async function loadGuide(request) {
 }
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || event.request.mode !== 'navigate') return;
+  if (event.request.method !== 'GET') return;
+  if (guideAssets.has(event.request.url)) {
+    event.respondWith(caches.open(cacheName).then(async cache => (await cache.match(event.request)) || fetch(event.request)));
+    return;
+  }
+  if (event.request.mode !== 'navigate') return;
   const requested = new URL(event.request.url);
   if (requested.origin === home.origin && (requested.pathname === home.pathname || requested.href.split(/[?#]/, 1)[0] === shell)) {
     event.respondWith(loadGuide(event.request));
