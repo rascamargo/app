@@ -2,10 +2,16 @@
 
 const home = new URL('./', self.registration.scope);
 const cachePrefix = 'julinho-guia-docente:' + home.pathname + ':';
-const cacheName = cachePrefix + 'v4';
+const cacheName = cachePrefix + 'v5';
 const shell = new URL('index.html', home).href;
 const manifest = new URL('manifest.webmanifest', home).href;
-const guideAssets = new Set(['julinho-avatar.js', 'julinho-voice.js'].map(name => new URL(name, home).href));
+const guideAssets = new Set([
+  'julinho-avatar.js',
+  'julinho-voice.js',
+  'icons/julinho-192.png',
+  'icons/julinho-512.png',
+  'icons/apple-touch.png',
+].map(name => new URL(name, home).href));
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
