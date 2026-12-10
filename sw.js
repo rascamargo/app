@@ -2,7 +2,7 @@
 
 const home = new URL('./', self.registration.scope);
 const cachePrefix = 'julinho-guia-docente:' + home.pathname + ':';
-const cacheName = cachePrefix + 'v5';
+const cacheName = cachePrefix + 'v6';
 const shell = new URL('index.html', home).href;
 const manifest = new URL('manifest.webmanifest', home).href;
 const guideAssets = new Set([
