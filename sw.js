@@ -2,12 +2,16 @@
 
 const home = new URL('./', self.registration.scope);
 const cachePrefix = 'julinho-guia-docente:' + home.pathname + ':';
-const cacheName = cachePrefix + 'v1';
+const cacheName = cachePrefix + 'v2';
 const shell = new URL('index.html', home).href;
 const manifest = new URL('manifest.webmanifest', home).href;
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll([shell, manifest])));
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll([shell, manifest].map(url => new Request(url, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -20,7 +24,8 @@ self.addEventListener('activate', event => {
 
 async function loadGuide(request) {
   try {
-    const response = await fetch(request);
+    const response = await fetch(request, { cache: 'no-cache' });
+    if (response.status >= 500) throw new Error('Guide temporarily unavailable');
     if (response.ok) {
       try {
         const cache = await caches.open(cacheName);
